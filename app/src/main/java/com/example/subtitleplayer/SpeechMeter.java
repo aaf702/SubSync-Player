@@ -63,7 +63,7 @@ public final class SpeechMeter extends BaseAudioProcessor {
         lows = 0;
     }
 
-    public void reset() {
+    public void clearMeasurements() {
         Arrays.fill(level, -1);
         baseUs = 0; frames = 0; band = 0; accFrames = 0; lows = 0; skip = 0;
         for (double[] filter : bq) { filter[5] = 0; filter[6] = 0; }
