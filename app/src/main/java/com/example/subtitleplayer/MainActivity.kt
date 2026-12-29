@@ -67,9 +67,9 @@ class MainActivity : ComponentActivity() {
             syncAppliedForSubtitle = false
             syncInProgress = false
             lastSyncAttemptAt = -30_000L
-            speechMeter.reset()
             player.stop()
             player.clearMediaItems()
+            speechMeter.reset()
             loadCurrentMedia()
             val key = preferences.getString(KEY_API, "").orEmpty()
             if (key.isNotBlank()) searchAndApplyArabicSubtitle()
