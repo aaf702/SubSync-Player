@@ -56,9 +56,9 @@ public final class SubSync {
     }
 
     /** Where a file's lines belong: a line timed t (ms) shows at t * rate + offsetMs of the video. */
-    static final class Fit {
-        final long offsetMs;
-        final double rate, sharp, ratio;   // sharp: how far the winner stood above every other place, in standard deviations; ratio: against the next best one
+    public static final class Fit {
+        public final long offsetMs;
+        public final double rate, sharp, ratio;   // sharp: how far the winner stood above every other place, in standard deviations; ratio: against the next best one
 
         Fit(long offsetMs, double rate, double sharp, double ratio) { this.offsetMs = offsetMs; this.rate = rate; this.sharp = sharp; this.ratio = ratio; }
 
