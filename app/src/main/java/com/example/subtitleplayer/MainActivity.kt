@@ -41,7 +41,8 @@ class MainActivity : ComponentActivity() {
     private var selectedSubtitle: Uri? = null
     private var sourceSubtitleFile: File? = null
     private var selectedVideoName: String = ""
-    private var syncAppliedForSubtitle = false
+    private var syncTracker: SubSync.Tracker? = null
+    private var lastAppliedFit: SubSync.Fit? = null
     private var syncInProgress = false
     private var lastSyncAttemptAt = -30_000L
 
@@ -64,7 +65,8 @@ class MainActivity : ComponentActivity() {
             videoNameView.text = selectedVideoName
             selectedSubtitle = null
             sourceSubtitleFile = null
-            syncAppliedForSubtitle = false
+            syncTracker = null
+            lastAppliedFit = null
             syncInProgress = false
             lastSyncAttemptAt = -30_000L
             player.stop()
@@ -102,7 +104,7 @@ class MainActivity : ComponentActivity() {
                     }
                     sourceSubtitleFile = copied
                     selectedSubtitle = Uri.fromFile(copied)
-                    syncAppliedForSubtitle = false
+                    configureSyncTracker(copied)
                     lastSyncAttemptAt = -30_000L
                     loadCurrentMedia()
                     setSyncState("تمت إضافة الترجمة. سيحلل التطبيق الحوار لمزامنتها تلقائيًا.")
@@ -210,7 +212,7 @@ class MainActivity : ComponentActivity() {
                 }
                 sourceSubtitleFile = result.file
                 selectedSubtitle = Uri.fromFile(result.file)
-                syncAppliedForSubtitle = false
+                configureSyncTracker(result.file)
                 syncInProgress = false
                 lastSyncAttemptAt = -30_000L
                 loadCurrentMedia()
@@ -228,9 +230,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private suspend fun configureSyncTracker(source: File) {
+        val cues = withContext(Dispatchers.IO) {
+            SubSync.cues(source.readText(Charsets.UTF_8))
+        }
+        syncTracker = if (cues.isNotEmpty()) SubSync.Tracker(cues) else null
+        lastAppliedFit = null
+        if (cues.isEmpty()) setSyncState("ملف الترجمة لا يحتوي على توقيتات مفهومة للمزامنة.")
+    }
+
     private fun maybeAutoSync() {
         val source = sourceSubtitleFile ?: return
-        if (selectedVideo == null || syncAppliedForSubtitle || syncInProgress) return
+        val tracker = syncTracker ?: return
+        if (selectedVideo == null || syncInProgress) return
         val position = player.currentPosition
         if (position < 90_000L || position - lastSyncAttemptAt < 30_000L) return
         lastSyncAttemptAt = position
@@ -243,19 +255,32 @@ class MainActivity : ComponentActivity() {
         }
 
         syncInProgress = true
-        setSyncState("جارٍ تحليل الحوار ومقارنة توقيت أسطر الترجمة...")
+        setSyncState("جارٍ تحليل الحوار ومراقبة تغيّر توقيت الترجمة...")
         lifecycleScope.launch {
             try {
                 val result = withContext(Dispatchers.Default) {
-                    val cues = SubSync.cues(source.readText(Charsets.UTF_8))
-                    if (cues.isEmpty()) return@withContext null
-                    val fit = SubSync.fit(levels, cues) ?: return@withContext null
-                    val strong = fit.sharp >= 6.5 && fit.ratio >= 1.6
-                    if (strong || SubSync.halvesAgree(levels, cues, fit)) fit else null
+                    tracker.check(levels, (position / 100L).toInt())
                 }
 
                 if (result == null) {
-                    setSyncState("لم تتأكد المطابقة بعد. سنواصل التحليل دون تغيير توقيت الترجمة.")
+                    if (tracker.over()) {
+                        setSyncState("لم تتأكد المطابقة بعد مدة كافية. لم نغيّر الترجمة لتجنب توقيت خاطئ.")
+                    } else {
+                        setSyncState("لم تتأكد المطابقة بعد. سنواصل التحليل دون تغيير التوقيت.")
+                    }
+                    return@launch
+                }
+
+                val previous = lastAppliedFit
+                val sameFit = previous != null &&
+                    previous.rate == result.rate &&
+                    kotlin.math.abs(previous.offsetMs - result.offsetMs) < 400L
+
+                if (sameFit) return@launch
+
+                if (result.offsetMs == 0L && result.rate == 1.0) {
+                    lastAppliedFit = result
+                    setSyncState("الترجمة متزامنة بالفعل مع الحوار.")
                     return@launch
                 }
 
@@ -264,14 +289,16 @@ class MainActivity : ComponentActivity() {
                 }
                 val wasPlaying = player.isPlaying || player.playWhenReady
                 selectedSubtitle = Uri.fromFile(syncedFile)
-                syncAppliedForSubtitle = true
+                lastAppliedFit = result
                 loadCurrentMedia()
                 if (wasPlaying) player.play()
+
                 val offset = result.offsetMs / 1000.0
+                val prefix = if (previous == null) "اكتملت المزامنة تلقائيًا" else "تم تصحيح التوقيت بعد تغيّر المشهد"
                 setSyncState(
-                    "اكتملت المزامنة تلقائيًا • إزاحة ${String.format("%.1f", offset)} ث • سرعة ${String.format("%.3f", result.rate)}×"
+                    "$prefix • إزاحة ${String.format("%.1f", offset)} ث • سرعة ${String.format("%.3f", result.rate)}×"
                 )
-                setStatus("تم حفظ نسخة الترجمة المضبوطة محليًا لهذا التشغيل.")
+                setStatus("تم حفظ نسخة الترجمة المضبوطة محليًا دون تعديل الملف الأصلي.")
             } catch (error: Exception) {
                 setSyncState("تعذر إكمال المزامنة التلقائية.")
                 setStatus(error.message ?: "خطأ أثناء تحليل الترجمة.")
