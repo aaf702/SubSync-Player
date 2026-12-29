@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
             lastSyncAttemptAt = -30_000L
             player.stop()
             player.clearMediaItems()
-            speechMeter.reset()
+            speechMeter.clearMeasurements()
             loadCurrentMedia()
             val key = preferences.getString(KEY_API, "").orEmpty()
             if (key.isNotBlank()) searchAndApplyArabicSubtitle()
