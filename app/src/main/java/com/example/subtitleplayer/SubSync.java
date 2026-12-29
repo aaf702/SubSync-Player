@@ -207,7 +207,7 @@ public final class SubSync {
      * lines that sit right move far only when another place clearly wins the last minutes over theirs, and still does a minute later.
      * (No false move in 32 runs of whole films; a scene cut or added is followed 3 to 9 minutes later, later where few people talk.)
      */
-    static final class Tracker {
+    public static final class Tracker {
         static final double SURE_SHARP = 6.5, SURE_RATIO = 1.6, MOVE_SHARP = 5.5, MOVE_RATIO = 1.4, DEAD = 3.5;
         static final int TRIES = 75;   // 25 minutes: a file that fits no better by then is another film's, and one day fits by luck
         final List<long[]> cues;
@@ -215,10 +215,10 @@ public final class SubSync {
         private Fit seen;        // another place, seen since seenAt (bins)
         private int seenAt, tries;
 
-        Tracker(List<long[]> cues) { this.cues = cues; }
+        public Tracker(List<long[]> cues) { this.cues = cues; }
 
         /** Everything measured so far and where the video is (bins): the new place when the lines must move, else null. */
-        Fit check(float[] level, int at) {
+        public Fit check(float[] level, int at) {
             if (held == null) {
                 if (++tries > TRIES) return null;
                 float[] l = window(level, at - 6000, at + 9000);
@@ -241,7 +241,7 @@ public final class SubSync {
         }
 
         /** It gave up: not lined up in TRIES checks. */
-        boolean over() { return held == null && tries > TRIES; }
+        public boolean over() { return held == null && tries > TRIES; }
 
         private static float[] window(float[] level, int from, int to) {
             float[] l = level.clone();
