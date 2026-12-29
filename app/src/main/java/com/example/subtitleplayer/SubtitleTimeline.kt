@@ -5,7 +5,7 @@ import java.util.Locale
 
 /** Applies the offset and optional frame-rate stretch found by SubSync to subtitle cue timestamps. */
 object SubtitleTimeline {
-    private val timestamp = Regex("""(?:(\\d+):)?(\\d{2}):(\\d{2})([,.])(\\d{1,3})""")
+    private val timestamp = Regex("""(?:(\d+):)?(\d{2}):(\d{2})([,.])(\d{1,3})""")
 
     fun writeSyncedCopy(source: File, fit: SubSync.Fit, outputDirectory: File): File {
         val original = source.readText(Charsets.UTF_8)
@@ -20,7 +20,7 @@ object SubtitleTimeline {
 
     private fun shiftCueTimes(text: String, offsetMs: Long): String {
         if (offsetMs == 0L) return text
-        return text.lineSequence().joinToString("\\n") { line ->
+        return text.lineSequence().joinToString("\n") { line ->
             if (!line.contains("-->") && !line.startsWith("Dialogue:")) line
             else timestamp.replace(line) { match ->
                 val hours = match.groupValues[1].toLongOrNull() ?: 0L
