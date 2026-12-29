@@ -63,7 +63,7 @@ public final class SpeechMeter extends BaseAudioProcessor {
         lows = 0;
     }
 
-    @Override public void queueInput(ByteBuffer in) {
+    public void reset() {\n        Arrays.fill(level, -1);\n        baseUs = 0; frames = 0; band = 0; accFrames = 0; lows = 0; skip = 0;\n        for (double[] filter : bq) { filter[5] = 0; filter[6] = 0; }\n    }\n\n    @Override public void queueInput(ByteBuffer in) {
         if (!in.hasRemaining()) return;   // an empty buffer is the shared EMPTY_BUFFER, as our own output would be: copying it onto itself throws
         int ch = inputAudioFormat.channelCount, rate = inputAudioFormat.sampleRate, binFrames = rate * SubSync.BIN_MS / 1000;
         ByteBuffer src = in.duplicate().order(ByteOrder.LITTLE_ENDIAN);
