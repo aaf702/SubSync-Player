@@ -18,7 +18,7 @@ import java.util.zip.ZipInputStream
 
 object OpenSubtitlesClient {
     private const val BASE_URL = "https://api.opensubtitles.com/api/v1"
-    private const val USER_AGENT = "SubSyncPlayer v0.1.0"
+    private const val USER_AGENT = "SubSyncPlayer v0.2.0"
 
     private val http = OkHttpClient.Builder()
         .followRedirects(true)
